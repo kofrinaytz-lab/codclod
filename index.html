@@ -1,0 +1,940 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Подбор септика — умный помощник</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --primary: #2d7a4f;
+      --primary-light: #3da168;
+      --primary-dark: #1f5a38;
+      --accent: #f5a623;
+      --bg: #f4f7f4;
+      --card: #ffffff;
+      --text: #1a1a1a;
+      --text-muted: #5a6a5a;
+      --border: #d4e4d4;
+      --error: #c0392b;
+      --warn: #e67e22;
+      --good: #27ae60;
+      --radius: 12px;
+      --shadow: 0 4px 20px rgba(45,122,79,.12);
+    }
+
+    body {
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    /* ── HEADER ── */
+    header {
+      background: linear-gradient(135deg, var(--primary-dark) 0%, var(--primary) 60%, var(--primary-light) 100%);
+      color: #fff;
+      padding: 24px 20px 20px;
+      text-align: center;
+      box-shadow: 0 2px 12px rgba(0,0,0,.2);
+    }
+    header h1 { font-size: clamp(1.3rem, 3vw, 1.9rem); font-weight: 700; letter-spacing: -.3px; }
+    header p  { margin-top: 6px; font-size: .95rem; opacity: .85; }
+
+    /* ── PROGRESS BAR ── */
+    #progress-wrap {
+      background: var(--primary-dark);
+      padding: 10px 20px 14px;
+      display: flex; align-items: center; gap: 12px;
+    }
+    #progress-bar-bg {
+      flex: 1; height: 8px; background: rgba(255,255,255,.25); border-radius: 99px; overflow: hidden;
+    }
+    #progress-bar {
+      height: 100%; background: var(--accent); border-radius: 99px;
+      transition: width .4s ease;
+    }
+    #progress-label { color: #fff; font-size: .82rem; white-space: nowrap; min-width: 60px; text-align: right; }
+
+    /* ── MAIN ── */
+    main { max-width: 720px; margin: 0 auto; padding: 24px 16px 60px; }
+
+    /* ── STEP CARD ── */
+    .step-card {
+      background: var(--card);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 28px 28px 24px;
+      margin-bottom: 20px;
+      animation: fadeUp .35s ease;
+    }
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(18px); }
+      to   { opacity: 1; transform: translateY(0);    }
+    }
+    .step-card .step-tag {
+      display: inline-block;
+      background: var(--primary);
+      color: #fff;
+      font-size: .75rem;
+      font-weight: 600;
+      padding: 2px 10px;
+      border-radius: 99px;
+      margin-bottom: 10px;
+      text-transform: uppercase;
+      letter-spacing: .5px;
+    }
+    .step-card h2 { font-size: 1.15rem; font-weight: 700; margin-bottom: 6px; }
+    .step-card .hint { font-size: .85rem; color: var(--text-muted); margin-bottom: 20px; line-height: 1.5; }
+
+    /* ── OPTIONS GRID ── */
+    .options-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+      gap: 12px;
+    }
+    .option-btn {
+      background: var(--bg);
+      border: 2px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 12px;
+      cursor: pointer;
+      text-align: center;
+      transition: all .2s;
+      display: flex; flex-direction: column; align-items: center; gap: 8px;
+    }
+    .option-btn:hover  { border-color: var(--primary); background: #eaf6ee; }
+    .option-btn.active { border-color: var(--primary); background: #d6f0e0; }
+    .option-btn .icon  { font-size: 2rem; }
+    .option-btn .label { font-size: .88rem; font-weight: 600; color: var(--text); }
+    .option-btn .sub   { font-size: .77rem; color: var(--text-muted); line-height: 1.4; margin-top: 2px; }
+
+    /* ── RANGE INPUT ── */
+    .range-wrap { margin-top: 4px; }
+    .range-wrap input[type=range] {
+      width: 100%; accent-color: var(--primary); cursor: pointer; height: 6px;
+    }
+    .range-labels { display: flex; justify-content: space-between; font-size: .78rem; color: var(--text-muted); margin-top: 4px; }
+    .range-value  { text-align: center; font-size: 1.6rem; font-weight: 700; color: var(--primary); margin: 12px 0 4px; }
+
+    /* ── NUMBER INPUT ── */
+    .num-input-wrap {
+      display: flex; align-items: center; gap: 14px; margin-top: 8px;
+    }
+    .num-btn {
+      width: 44px; height: 44px; border-radius: 50%;
+      border: 2px solid var(--primary); background: #fff;
+      font-size: 1.4rem; color: var(--primary); cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 700; transition: all .15s;
+    }
+    .num-btn:hover { background: var(--primary); color: #fff; }
+    .num-display { font-size: 2rem; font-weight: 700; color: var(--primary); min-width: 48px; text-align: center; }
+
+    /* ── CHECKBOXES ── */
+    .check-list { display: flex; flex-direction: column; gap: 10px; margin-top: 4px; }
+    .check-item {
+      display: flex; align-items: flex-start; gap: 12px;
+      background: var(--bg); border-radius: 8px; padding: 12px 14px;
+      cursor: pointer; border: 2px solid transparent; transition: border .2s;
+    }
+    .check-item:hover { border-color: var(--primary-light); }
+    .check-item input[type=checkbox] { accent-color: var(--primary); width: 18px; height: 18px; margin-top: 1px; flex-shrink: 0; }
+    .check-item .clabel { font-size: .88rem; font-weight: 600; }
+    .check-item .csub   { font-size: .78rem; color: var(--text-muted); margin-top: 2px; }
+
+    /* ── NAV BUTTONS ── */
+    .nav { display: flex; justify-content: space-between; margin-top: 24px; gap: 12px; }
+    .btn {
+      padding: 12px 28px; border-radius: 9px; border: none;
+      font-size: .95rem; font-weight: 600; cursor: pointer; transition: all .2s;
+    }
+    .btn-back  { background: #fff; color: var(--primary); border: 2px solid var(--border); }
+    .btn-back:hover  { border-color: var(--primary); }
+    .btn-next  { background: var(--primary); color: #fff; flex: 1; }
+    .btn-next:hover  { background: var(--primary-light); }
+    .btn-next:disabled { opacity: .45; cursor: not-allowed; }
+    .btn-result { background: var(--accent); color: #fff; flex: 1; }
+    .btn-result:hover { filter: brightness(1.08); }
+
+    /* ── RESULTS ── */
+    #results { display: none; }
+    .result-header {
+      background: linear-gradient(135deg, var(--primary-dark), var(--primary));
+      color: #fff;
+      border-radius: var(--radius);
+      padding: 24px 24px 20px;
+      margin-bottom: 20px;
+    }
+    .result-header h2 { font-size: 1.3rem; font-weight: 700; }
+    .result-header p  { opacity: .85; font-size: .9rem; margin-top: 6px; }
+
+    /* summary params */
+    .params-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+      gap: 10px;
+      margin-bottom: 24px;
+    }
+    .param-chip {
+      background: var(--card); border-radius: 10px; padding: 12px 14px;
+      box-shadow: var(--shadow); text-align: center;
+    }
+    .param-chip .pc-label { font-size: .73rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: .4px; }
+    .param-chip .pc-val   { font-size: 1rem; font-weight: 700; color: var(--primary); margin-top: 4px; }
+
+    /* recommendation cards */
+    .rec-card {
+      background: var(--card);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      margin-bottom: 20px;
+      overflow: hidden;
+      border: 2px solid transparent;
+    }
+    .rec-card.best { border-color: var(--primary); }
+    .rec-header {
+      display: flex; align-items: center; gap: 14px;
+      padding: 18px 22px;
+      border-bottom: 1px solid var(--border);
+    }
+    .rec-rank {
+      width: 40px; height: 40px; border-radius: 50%;
+      background: var(--primary); color: #fff;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.1rem; font-weight: 700; flex-shrink: 0;
+    }
+    .rec-rank.gold { background: #d4a017; }
+    .rec-title { font-size: 1.05rem; font-weight: 700; }
+    .rec-badge {
+      margin-left: auto; font-size: .75rem; font-weight: 700;
+      padding: 3px 10px; border-radius: 99px;
+      background: #d6f0e0; color: var(--primary);
+    }
+    .rec-badge.warn { background: #fef3e2; color: #b7640a; }
+    .rec-body { padding: 18px 22px; }
+    .rec-desc { font-size: .9rem; color: var(--text-muted); line-height: 1.6; margin-bottom: 14px; }
+
+    .rec-specs { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 16px; }
+    .spec-item { background: var(--bg); border-radius: 8px; padding: 10px 12px; }
+    .spec-item .sl { font-size: .75rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: .3px; }
+    .spec-item .sv { font-size: .9rem; font-weight: 600; margin-top: 3px; }
+
+    .pros-cons { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 4px; }
+    .pros, .cons { border-radius: 8px; padding: 12px 14px; }
+    .pros { background: #edfaf2; }
+    .cons { background: #fff4f4; }
+    .pros h4 { color: var(--good); font-size: .8rem; margin-bottom: 8px; text-transform: uppercase; letter-spacing: .4px; }
+    .cons h4 { color: var(--error); font-size: .8rem; margin-bottom: 8px; text-transform: uppercase; letter-spacing: .4px; }
+    .pros ul, .cons ul { list-style: none; display: flex; flex-direction: column; gap: 5px; }
+    .pros li::before { content: '✓ '; color: var(--good); font-weight: 700; }
+    .cons li::before { content: '✗ '; color: var(--error); font-weight: 700; }
+    .pros li, .cons li { font-size: .83rem; line-height: 1.4; }
+
+    /* soil warning */
+    .soil-alert {
+      border-radius: 10px; padding: 14px 16px; margin-bottom: 16px;
+      font-size: .88rem; line-height: 1.55;
+    }
+    .soil-alert.danger { background: #fdecea; border-left: 4px solid var(--error); }
+    .soil-alert.warn   { background: #fef3e2; border-left: 4px solid var(--warn); }
+    .soil-alert.good   { background: #edfaf2; border-left: 4px solid var(--good); }
+    .soil-alert b { display: block; margin-bottom: 4px; }
+
+    /* volume calc */
+    .vol-calc {
+      background: var(--bg); border-radius: 10px; padding: 14px 16px;
+      margin-bottom: 18px; font-size: .88rem; line-height: 1.6;
+    }
+    .vol-calc b { color: var(--primary); }
+
+    /* restart */
+    .restart-btn {
+      display: block; margin: 28px auto 0;
+      background: #fff; color: var(--primary);
+      border: 2px solid var(--primary);
+      padding: 12px 36px; border-radius: 9px;
+      font-size: .95rem; font-weight: 600; cursor: pointer;
+      transition: all .2s;
+    }
+    .restart-btn:hover { background: var(--primary); color: #fff; }
+
+    @media (max-width: 520px) {
+      .step-card { padding: 20px 16px 18px; }
+      .options-grid { grid-template-columns: 1fr 1fr; }
+      .pros-cons, .rec-specs { grid-template-columns: 1fr; }
+      .params-grid { grid-template-columns: 1fr 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>Подбор септика</h1>
+  <p>Умный помощник — найдём идеальное решение для вашего участка</p>
+</header>
+
+<div id="progress-wrap">
+  <div id="progress-bar-bg"><div id="progress-bar" style="width:0%"></div></div>
+  <div id="progress-label">Шаг 1 из 8</div>
+</div>
+
+<main>
+  <div id="wizard">
+
+    <!-- STEP 1: Кол-во человек -->
+    <div class="step-card" data-step="1">
+      <span class="step-tag">Шаг 1</span>
+      <h2>Сколько человек будет пользоваться системой?</h2>
+      <p class="hint">Учитывайте постоянных жильцов + частых гостей. Это ключевой параметр для расчёта объёма септика.</p>
+      <div class="num-input-wrap">
+        <button class="num-btn" id="ppl-dec">−</button>
+        <div class="num-display" id="ppl-val">4</div>
+        <button class="num-btn" id="ppl-inc">+</button>
+      </div>
+      <div style="margin-top:10px; font-size:.85rem; color:var(--text-muted);">
+        Суточный расход воды: <span id="water-per-day" style="color:var(--primary); font-weight:600;">800 л/сут</span>
+      </div>
+      <div class="nav">
+        <button class="btn btn-next" onclick="nextStep(1)">Далее →</button>
+      </div>
+    </div>
+
+    <!-- STEP 2: Режим использования -->
+    <div class="step-card" data-step="2" style="display:none">
+      <span class="step-tag">Шаг 2</span>
+      <h2>Режим использования дома</h2>
+      <p class="hint">Это влияет на тип оборудования и требования к надёжности.</p>
+      <div class="options-grid" id="usage-grid">
+        <button class="option-btn" data-val="permanent" onclick="selectOption('usage','permanent',this)">
+          <span class="icon">🏠</span>
+          <span class="label">Постоянное проживание</span>
+          <span class="sub">Круглый год</span>
+        </button>
+        <button class="option-btn" data-val="seasonal" onclick="selectOption('usage','seasonal',this)">
+          <span class="icon">⛺</span>
+          <span class="label">Сезонное</span>
+          <span class="sub">Дача, летний дом</span>
+        </button>
+        <button class="option-btn" data-val="weekend" onclick="selectOption('usage','weekend',this)">
+          <span class="icon">📅</span>
+          <span class="label">Выходные + отпуск</span>
+          <span class="sub">Нерегулярно</span>
+        </button>
+      </div>
+      <div class="nav">
+        <button class="btn btn-back" onclick="prevStep(2)">← Назад</button>
+        <button class="btn btn-next" id="next-2" onclick="nextStep(2)" disabled>Далее →</button>
+      </div>
+    </div>
+
+    <!-- STEP 3: Тип грунта -->
+    <div class="step-card" data-step="3" style="display:none">
+      <span class="step-tag">Шаг 3</span>
+      <h2>Тип грунта на участке</h2>
+      <p class="hint">Самый критичный фактор. От него зависит, можно ли делать поле фильтрации или нужна принудительная очистка.</p>
+      <div class="options-grid" id="soil-grid">
+        <button class="option-btn" data-val="sand" onclick="selectOption('soil','sand',this)">
+          <span class="icon">🏖️</span>
+          <span class="label">Песок / супесь</span>
+          <span class="sub">Хорошо фильтрует воду</span>
+        </button>
+        <button class="option-btn" data-val="loam" onclick="selectOption('soil','loam',this)">
+          <span class="icon">🌱</span>
+          <span class="label">Суглинок</span>
+          <span class="sub">Умеренная фильтрация</span>
+        </button>
+        <button class="option-btn" data-val="clay" onclick="selectOption('soil','clay',this)">
+          <span class="icon">🧱</span>
+          <span class="label">Глина / тяжёлый суглинок</span>
+          <span class="sub">Почти не фильтрует</span>
+        </button>
+        <button class="option-btn" data-val="rock" onclick="selectOption('soil','rock',this)">
+          <span class="icon">⛰️</span>
+          <span class="label">Скала / щебень</span>
+          <span class="sub">Трещиноватая порода</span>
+        </button>
+        <button class="option-btn" data-val="peat" onclick="selectOption('soil','peat',this)">
+          <span class="icon">🌿</span>
+          <span class="label">Торф</span>
+          <span class="sub">Болотистый участок</span>
+        </button>
+      </div>
+      <div class="nav">
+        <button class="btn btn-back" onclick="prevStep(3)">← Назад</button>
+        <button class="btn btn-next" id="next-3" onclick="nextStep(3)" disabled>Далее →</button>
+      </div>
+    </div>
+
+    <!-- STEP 4: УГВ -->
+    <div class="step-card" data-step="4" style="display:none">
+      <span class="step-tag">Шаг 4</span>
+      <h2>Уровень грунтовых вод (УГВ)</h2>
+      <p class="hint">Измерьте глубину, на которой весной или после дождей появляется вода в яме/скважине. Если не знаете — спросите соседей.</p>
+      <div class="options-grid" id="gwl-grid">
+        <button class="option-btn" data-val="deep" onclick="selectOption('gwl','deep',this)">
+          <span class="icon">🔽</span>
+          <span class="label">Более 2.5 м</span>
+          <span class="sub">Безопасно для большинства систем</span>
+        </button>
+        <button class="option-btn" data-val="medium" onclick="selectOption('gwl','medium',this)">
+          <span class="icon">⬇️</span>
+          <span class="label">1 – 2.5 м</span>
+          <span class="sub">Нужны ограничения на установку</span>
+        </button>
+        <button class="option-btn" data-val="high" onclick="selectOption('gwl','high',this)">
+          <span class="icon">💧</span>
+          <span class="label">Менее 1 м</span>
+          <span class="sub">Высокое — критическое ограничение</span>
+        </button>
+      </div>
+      <div class="nav">
+        <button class="btn btn-back" onclick="prevStep(4)">← Назад</button>
+        <button class="btn btn-next" id="next-4" onclick="nextStep(4)" disabled>Далее →</button>
+      </div>
+    </div>
+
+    <!-- STEP 5: Площадь участка -->
+    <div class="step-card" data-step="5" style="display:none">
+      <span class="step-tag">Шаг 5</span>
+      <h2>Площадь участка</h2>
+      <p class="hint">Важно для размещения поля фильтрации, дренажных траншей или инфильтратора.</p>
+      <div class="options-grid" id="area-grid">
+        <button class="option-btn" data-val="tiny" onclick="selectOption('area','tiny',this)">
+          <span class="icon">🏡</span>
+          <span class="label">До 6 соток</span>
+          <span class="sub">Сильно ограниченная площадь</span>
+        </button>
+        <button class="option-btn" data-val="small" onclick="selectOption('area','small',this)">
+          <span class="icon">🌳</span>
+          <span class="label">6 – 12 соток</span>
+          <span class="sub">Средний участок</span>
+        </button>
+        <button class="option-btn" data-val="large" onclick="selectOption('area','large',this)">
+          <span class="icon">🌾</span>
+          <span class="label">Более 12 соток</span>
+          <span class="sub">Достаточно места</span>
+        </button>
+      </div>
+      <div class="nav">
+        <button class="btn btn-back" onclick="prevStep(5)">← Назад</button>
+        <button class="btn btn-next" id="next-5" onclick="nextStep(5)" disabled>Далее →</button>
+      </div>
+    </div>
+
+    <!-- STEP 6: Близость водоёмов/колодцев -->
+    <div class="step-card" data-step="6" style="display:none">
+      <span class="step-tag">Шаг 6</span>
+      <h2>Санитарные ограничения</h2>
+      <p class="hint">Отметьте всё, что есть в радиусе 50 метров от предполагаемого места установки. Это влияет на нормы по СП 42.13330.</p>
+      <div class="check-list" id="constraints-list">
+        <label class="check-item">
+          <input type="checkbox" value="well" onchange="toggleConstraint('well',this)">
+          <div>
+            <div class="clabel">🚰 Питьевой колодец или скважина ближе 30 м</div>
+            <div class="csub">Минимальная санитарная зона — 30 м от септика до источника питьевой воды</div>
+          </div>
+        </label>
+        <label class="check-item">
+          <input type="checkbox" value="river" onchange="toggleConstraint('river',this)">
+          <div>
+            <div class="clabel">🌊 Водоём / река ближе 30 м</div>
+            <div class="csub">Запрещён сброс неочищенных стоков ближе 30 м от водоёма</div>
+          </div>
+        </label>
+        <label class="check-item">
+          <input type="checkbox" value="flood" onchange="toggleConstraint('flood',this)">
+          <div>
+            <div class="clabel">🌧️ Участок в зоне весеннего подтопления</div>
+            <div class="csub">Периодическое затопление грунта снаружи</div>
+          </div>
+        </label>
+        <label class="check-item">
+          <input type="checkbox" value="slope" onchange="toggleConstraint('slope',this)">
+          <div>
+            <div class="clabel">⛰️ Заметный рельефный уклон участка</div>
+            <div class="csub">Уклон более 5° влияет на схему дренажа</div>
+          </div>
+        </label>
+        <label class="check-item">
+          <input type="checkbox" value="electricity" onchange="toggleConstraint('electricity',this)">
+          <div>
+            <div class="clabel">⚡ Нет надёжного электроснабжения</div>
+            <div class="csub">Частые отключения или полное отсутствие электричества</div>
+          </div>
+        </label>
+      </div>
+      <div class="nav">
+        <button class="btn btn-back" onclick="prevStep(6)">← Назад</button>
+        <button class="btn btn-next" onclick="nextStep(6)">Далее →</button>
+      </div>
+    </div>
+
+    <!-- STEP 7: Бюджет -->
+    <div class="step-card" data-step="7" style="display:none">
+      <span class="step-tag">Шаг 7</span>
+      <h2>Бюджет на систему</h2>
+      <p class="hint">Включает стоимость оборудования + монтажа. Обслуживание указано отдельно в результатах.</p>
+      <div class="options-grid" id="budget-grid">
+        <button class="option-btn" data-val="low" onclick="selectOption('budget','low',this)">
+          <span class="icon">💰</span>
+          <span class="label">До 60 000 ₽</span>
+          <span class="sub">Минимальный бюджет</span>
+        </button>
+        <button class="option-btn" data-val="mid" onclick="selectOption('budget','mid',this)">
+          <span class="icon">💳</span>
+          <span class="label">60 000 – 150 000 ₽</span>
+          <span class="sub">Средний диапазон</span>
+        </button>
+        <button class="option-btn" data-val="high" onclick="selectOption('budget','high',this)">
+          <span class="icon">💎</span>
+          <span class="label">Более 150 000 ₽</span>
+          <span class="sub">Комфорт и качество</span>
+        </button>
+      </div>
+      <div class="nav">
+        <button class="btn btn-back" onclick="prevStep(7)">← Назад</button>
+        <button class="btn btn-next" id="next-7" onclick="nextStep(7)" disabled>Далее →</button>
+      </div>
+    </div>
+
+    <!-- STEP 8: Доп. требования -->
+    <div class="step-card" data-step="8" style="display:none">
+      <span class="step-tag">Шаг 8</span>
+      <h2>Дополнительные предпочтения</h2>
+      <p class="hint">Выберите всё, что важно для вас.</p>
+      <div class="check-list">
+        <label class="check-item">
+          <input type="checkbox" value="nosmell" onchange="togglePref('nosmell',this)">
+          <div>
+            <div class="clabel">🌬️ Минимум запахов и неудобств</div>
+            <div class="csub">Максимально "невидимая" система</div>
+          </div>
+        </label>
+        <label class="check-item">
+          <input type="checkbox" value="eco" onchange="togglePref('eco',this)">
+          <div>
+            <div class="clabel">♻️ Экологичность — важна степень очистки</div>
+            <div class="csub">Хочу использовать очищенную воду для полива</div>
+          </div>
+        </label>
+        <label class="check-item">
+          <input type="checkbox" value="lowmaint" onchange="togglePref('lowmaint',this)">
+          <div>
+            <div class="clabel">🔧 Минимум обслуживания</div>
+            <div class="csub">Редкий вызов ассенизатора, нет сложных механизмов</div>
+          </div>
+        </label>
+        <label class="check-item">
+          <input type="checkbox" value="freeze" onchange="togglePref('freeze',this)">
+          <div>
+            <div class="clabel">❄️ Регион с суровыми зимами (ниже -25°C)</div>
+            <div class="csub">Нужна защита от промерзания</div>
+          </div>
+        </label>
+      </div>
+      <div class="nav">
+        <button class="btn btn-back" onclick="prevStep(8)">← Назад</button>
+        <button class="btn btn-result" onclick="showResults()">Получить рекомендации ✓</button>
+      </div>
+    </div>
+
+  </div><!-- /wizard -->
+
+  <!-- RESULTS -->
+  <div id="results">
+    <div class="result-header">
+      <h2>Ваши рекомендации готовы</h2>
+      <p id="result-subtitle"></p>
+    </div>
+
+    <div class="params-grid" id="params-grid"></div>
+
+    <div id="soil-alert-box"></div>
+    <div class="vol-calc" id="vol-calc-box"></div>
+
+    <div id="rec-cards"></div>
+
+    <button class="restart-btn" onclick="restart()">← Начать заново</button>
+  </div>
+</main>
+
+<script>
+// ─── STATE ───────────────────────────────────────────────────────────────────
+const state = {
+  people:      4,
+  usage:       null,
+  soil:        null,
+  gwl:         null,
+  area:        null,
+  constraints: new Set(),
+  budget:      null,
+  prefs:       new Set(),
+};
+
+const TOTAL_STEPS = 8;
+let currentStep = 1;
+
+// ─── PEOPLE COUNTER ──────────────────────────────────────────────────────────
+function updatePeople() {
+  document.getElementById('ppl-val').textContent = state.people;
+  document.getElementById('water-per-day').textContent = (state.people * 200) + ' л/сут';
+}
+document.getElementById('ppl-dec').onclick = () => { if (state.people > 1) { state.people--; updatePeople(); } };
+document.getElementById('ppl-inc').onclick = () => { if (state.people < 20) { state.people++; updatePeople(); } };
+
+// ─── OPTION SELECTION ────────────────────────────────────────────────────────
+function selectOption(key, val, el) {
+  state[key] = val;
+  el.closest('.options-grid').querySelectorAll('.option-btn').forEach(b => b.classList.remove('active'));
+  el.classList.add('active');
+  const nextBtn = document.getElementById('next-' + currentStep);
+  if (nextBtn) nextBtn.disabled = false;
+}
+
+function toggleConstraint(val, cb) {
+  cb.checked ? state.constraints.add(val) : state.constraints.delete(val);
+}
+function togglePref(val, cb) {
+  cb.checked ? state.prefs.add(val) : state.prefs.delete(val);
+}
+
+// ─── NAVIGATION ──────────────────────────────────────────────────────────────
+function showStep(n) {
+  document.querySelectorAll('.step-card').forEach(c => c.style.display = 'none');
+  const card = document.querySelector(`.step-card[data-step="${n}"]`);
+  if (card) { card.style.display = 'block'; card.style.animation = 'none'; void card.offsetWidth; card.style.animation = ''; }
+  currentStep = n;
+  updateProgress();
+}
+
+function nextStep(from) {
+  if (from < TOTAL_STEPS) showStep(from + 1);
+}
+function prevStep(from) {
+  if (from > 1) showStep(from - 1);
+}
+
+function updateProgress() {
+  const pct = Math.round(((currentStep - 1) / TOTAL_STEPS) * 100);
+  document.getElementById('progress-bar').style.width = pct + '%';
+  document.getElementById('progress-label').textContent = `Шаг ${currentStep} из ${TOTAL_STEPS}`;
+}
+
+// ─── RECOMMENDATION ENGINE ───────────────────────────────────────────────────
+const SYSTEMS = {
+  cesspool: {
+    name: 'Накопительный резервуар (выгребная яма)',
+    shortName: 'Накопитель',
+    icon: '🪣',
+    desc: 'Герметичная ёмкость без какой-либо очистки. Стоки накапливаются и регулярно откачиваются ассенизаторской машиной.',
+    priceRange: '20 000 – 60 000 ₽',
+    maintenance: 'Откачка 1–4 раза в месяц',
+    cleanLevel: '0%',
+    electricity: false,
+    pros: ['Самый дешёвый монтаж', 'Работает при любом грунте', 'Нет требований к УГВ', 'Разрешён везде'],
+    cons: ['Высокие затраты на откачку', 'Неприятный запах при обслуживании', 'Не подходит при высоком потреблении', 'Зависит от ассенизаторов'],
+  },
+  septic2: {
+    name: 'Двухкамерный септик + поле фильтрации',
+    shortName: 'Септик 2-камерный',
+    icon: '🏗️',
+    desc: 'Стоки проходят механическое отстаивание в 2 камерах, затем доочищаются грунтом в поле фильтрации или инфильтраторе.',
+    priceRange: '60 000 – 130 000 ₽',
+    maintenance: 'Откачка 1–2 раза в год',
+    cleanLevel: '65–75%',
+    electricity: false,
+    pros: ['Энергонезависимость', 'Долговечность (30+ лет)', 'Низкое обслуживание', 'Проверенная технология'],
+    cons: ['Нужна площадь под поле фильтрации', 'Не работает в глине', 'УГВ > 1.5 м обязателен', 'Сезонное снижение эффективности'],
+  },
+  bio: {
+    name: 'Станция биологической очистки (СБО / ЛОС)',
+    shortName: 'Биосептик (СБО)',
+    icon: '🔬',
+    desc: 'Аэробная очистка с принудительной аэрацией: бактерии разлагают органику на 95–98%. Очищенная вода может сбрасываться в дренажную канаву или использоваться для полива.',
+    priceRange: '100 000 – 250 000 ₽',
+    maintenance: 'Сервис 2 раза в год',
+    cleanLevel: '95–98%',
+    electricity: true,
+    pros: ['Высочайшая степень очистки', 'Нет требований к площади', 'Работает при высоком УГВ', 'Можно на маленьком участке', 'Нет запахов'],
+    cons: ['Требует электричества', 'Выше цена', 'Нужно регулярное обслуживание', 'Чувствителен к перерывам в использовании'],
+  },
+  septic3: {
+    name: 'Трёхкамерный септик + инфильтратор',
+    shortName: 'Септик 3-камерный',
+    icon: '🏛️',
+    desc: 'Улучшенный вариант с дополнительной камерой отстаивания и инфильтраторами (пластиковые туннели). Эффективнее двухкамерного, не требует электричества.',
+    priceRange: '80 000 – 150 000 ₽',
+    maintenance: 'Откачка 1 раз в 1–2 года',
+    cleanLevel: '75–85%',
+    electricity: false,
+    pros: ['Энергонезависимость', 'Лучше 2-камерного', 'Меньше площадь поля фильтрации', 'Надёжность'],
+    cons: ['Нужна площадь под инфильтратор', 'Не подходит для глины', 'УГВ > 1 м обязателен'],
+  },
+  biofilter: {
+    name: 'Биофильтр (анаэробный)',
+    shortName: 'Биофильтр',
+    icon: '🌿',
+    desc: 'Анаэробная очистка без электричества: специальная биозагрузка разлагает органику. Степень очистки выше, чем у простого септика, но ниже, чем у СБО.',
+    priceRange: '80 000 – 140 000 ₽',
+    maintenance: 'Минимум — 1 раз в 3–5 лет',
+    cleanLevel: '80–90%',
+    electricity: false,
+    pros: ['Нет электричества', 'Малое обслуживание', 'Работает при перерывах', 'Нет запаха'],
+    cons: ['Хуже СБО по очистке', 'Нужна доочистка для полива', 'Чувствителен к бытовой химии'],
+  },
+  elevated: {
+    name: 'СБО на насыпном/приподнятом основании',
+    shortName: 'СБО приподнятая',
+    icon: '⬆️',
+    desc: 'Станция биоочистки, монтируемая на насыпной подушке (0.5–1 м) — специальное решение для высокого УГВ или болотистой местности. Требует дополнительных земляных работ.',
+    priceRange: '150 000 – 350 000 ₽',
+    maintenance: 'Сервис 2 раза в год',
+    cleanLevel: '95–98%',
+    electricity: true,
+    pros: ['Решает проблему высокого УГВ', 'Максимальная очистка', 'Работает в торфе', 'Нет ограничений по сбросу'],
+    cons: ['Высокая стоимость', 'Сложный монтаж', 'Нужно электричество', 'Требует профессионального обслуживания'],
+  },
+};
+
+function calcVolume() {
+  const dailyWater = state.people * 200; // л/сут
+  // СНиП: объём = 3-кратный суточный расход
+  const vol = Math.ceil(dailyWater * 3 / 1000 * 10) / 10;
+  return { dailyWater, vol };
+}
+
+function score(sysKey) {
+  const s = SYSTEMS[sysKey];
+  let pts = 0;
+
+  // --- Soil ---
+  if (state.soil === 'clay' || state.soil === 'peat') {
+    if (sysKey === 'septic2' || sysKey === 'septic3') pts -= 100;
+    if (sysKey === 'bio' || sysKey === 'elevated') pts += 40;
+  }
+  if (state.soil === 'sand') {
+    if (sysKey === 'septic2' || sysKey === 'septic3') pts += 30;
+  }
+  if (state.soil === 'peat') {
+    if (sysKey === 'elevated') pts += 50;
+    if (sysKey === 'cesspool') pts += 10;
+  }
+
+  // --- GWL ---
+  if (state.gwl === 'high') {
+    if (sysKey === 'septic2' || sysKey === 'septic3' || sysKey === 'biofilter') pts -= 80;
+    if (sysKey === 'elevated') pts += 60;
+    if (sysKey === 'bio') pts += 20;
+  }
+  if (state.gwl === 'deep') {
+    if (sysKey === 'septic2' || sysKey === 'septic3') pts += 20;
+  }
+
+  // --- Area ---
+  if (state.area === 'tiny') {
+    if (sysKey === 'septic2' || sysKey === 'septic3') pts -= 40;
+    if (sysKey === 'bio' || sysKey === 'elevated') pts += 30;
+  }
+  if (state.area === 'large') {
+    if (sysKey === 'septic2' || sysKey === 'septic3') pts += 15;
+  }
+
+  // --- Usage ---
+  if (state.usage === 'permanent') {
+    if (sysKey === 'bio') pts += 20;
+    if (sysKey === 'cesspool') pts -= 30;
+  }
+  if (state.usage === 'weekend') {
+    if (sysKey === 'bio') pts -= 20; // плохо переносит простои
+    if (sysKey === 'biofilter') pts += 20;
+    if (sysKey === 'septic2') pts += 10;
+    if (sysKey === 'cesspool') pts += 10;
+  }
+  if (state.usage === 'seasonal') {
+    if (sysKey === 'cesspool' || sysKey === 'septic2') pts += 10;
+    if (sysKey === 'bio') pts -= 10;
+  }
+
+  // --- Budget ---
+  const budgetPenalty = {
+    low:  { bio: -50, elevated: -80, septic3: -20 },
+    mid:  { elevated: -30 },
+    high: {},
+  };
+  const bp = budgetPenalty[state.budget] || {};
+  pts += (bp[sysKey] || 0);
+  if (state.budget === 'low' && sysKey === 'cesspool') pts += 40;
+
+  // --- Constraints ---
+  if (state.constraints.has('electricity') && s.electricity) pts -= 50;
+  if (state.constraints.has('flood') && (sysKey === 'septic2' || sysKey === 'septic3')) pts -= 30;
+  if (state.constraints.has('river') || state.constraints.has('well')) {
+    if (sysKey === 'cesspool') pts -= 20;
+    if (sysKey === 'septic2') pts -= 10;
+    if (sysKey === 'bio' || sysKey === 'elevated') pts += 20;
+  }
+
+  // --- Prefs ---
+  if (state.prefs.has('nosmell')) {
+    if (sysKey === 'cesspool') pts -= 30;
+    if (sysKey === 'bio' || sysKey === 'elevated') pts += 20;
+  }
+  if (state.prefs.has('eco')) {
+    if (sysKey === 'bio' || sysKey === 'elevated') pts += 30;
+    if (sysKey === 'cesspool') pts -= 20;
+  }
+  if (state.prefs.has('lowmaint')) {
+    if (sysKey === 'cesspool') pts -= 40;
+    if (sysKey === 'biofilter') pts += 20;
+    if (sysKey === 'septic2' || sysKey === 'septic3') pts += 10;
+  }
+  if (state.prefs.has('freeze')) {
+    if (sysKey === 'bio') pts -= 10;
+    if (sysKey === 'septic2' || sysKey === 'septic3') pts += 5;
+    if (sysKey === 'elevated') pts -= 5;
+  }
+
+  // People scale
+  if (state.people > 10 && sysKey === 'cesspool') pts -= 30;
+  if (state.people <= 2 && sysKey === 'cesspool') pts += 20;
+
+  return pts;
+}
+
+function getRanked() {
+  return Object.keys(SYSTEMS)
+    .map(k => ({ key: k, pts: score(k) }))
+    .sort((a, b) => b.pts - a.pts)
+    .slice(0, 3);
+}
+
+// ─── RESULTS ─────────────────────────────────────────────────────────────────
+const SOIL_LABELS = { sand:'Песок/супесь', loam:'Суглинок', clay:'Глина', rock:'Скала/щебень', peat:'Торф' };
+const GWL_LABELS  = { deep:'> 2.5 м', medium:'1–2.5 м', high:'< 1 м' };
+const AREA_LABELS = { tiny:'До 6 соток', small:'6–12 соток', large:'> 12 соток' };
+const USAGE_LABELS= { permanent:'Постоянное', seasonal:'Сезонное', weekend:'Выходные' };
+const BUDGET_LABELS={ low:'До 60 тыс.', mid:'60–150 тыс.', high:'> 150 тыс.' };
+
+function soilAlertHTML() {
+  const gw = state.gwl;
+  const soil = state.soil;
+  let cls = 'good', title = '', body = '';
+
+  if (gw === 'high' || soil === 'clay' || soil === 'peat') {
+    cls = 'danger';
+    title = '⚠️ Сложные условия участка';
+    if (gw === 'high') body += 'УГВ менее 1 м — запрещает установку септиков с полем фильтрации. Стоки попадут в грунтовые воды. ';
+    if (soil === 'clay') body += 'Глинистый грунт не фильтрует воду — поле фильтрации работать не будет. ';
+    if (soil === 'peat') body += 'Торфяной грунт требует специального монтажа и, как правило, приподнятого основания. ';
+    body += 'Рекомендуем станцию биологической очистки или накопитель.';
+  } else if (gw === 'medium' || soil === 'loam') {
+    cls = 'warn';
+    title = '⚡ Умеренно сложные условия';
+    if (gw === 'medium') body += 'УГВ 1–2.5 м требует выбора септика с запасом. Поле фильтрации допустимо, но с ограничениями. ';
+    if (soil === 'loam') body += 'Суглинок фильтрует воду медленно — нужен инфильтратор увеличенной площади. ';
+    body += 'Рекомендуем трёхкамерный септик или биофильтр.';
+  } else {
+    cls = 'good';
+    title = '✅ Благоприятные условия';
+    body = 'Песчаный грунт и достаточная глубина УГВ позволяют установить большинство систем. Оптимален септик с полем фильтрации или станция биоочистки.';
+  }
+
+  return `<div class="soil-alert ${cls}"><b>${title}</b>${body}</div>`;
+}
+
+function showResults() {
+  document.getElementById('wizard').style.display = 'none';
+  document.getElementById('results').style.display = 'block';
+  document.getElementById('progress-wrap').style.display = 'none';
+
+  const { dailyWater, vol } = calcVolume();
+  const ranked = getRanked();
+
+  // Subtitle
+  document.getElementById('result-subtitle').textContent =
+    `${state.people} чел. • ${SOIL_LABELS[state.soil]} • УГВ ${GWL_LABELS[state.gwl]} • ${AREA_LABELS[state.area]}`;
+
+  // Params
+  const params = [
+    { label: 'Жильцов', val: state.people },
+    { label: 'Грунт', val: SOIL_LABELS[state.soil] },
+    { label: 'УГВ', val: GWL_LABELS[state.gwl] },
+    { label: 'Участок', val: AREA_LABELS[state.area] },
+    { label: 'Режим', val: USAGE_LABELS[state.usage] },
+    { label: 'Бюджет', val: BUDGET_LABELS[state.budget] },
+  ];
+  document.getElementById('params-grid').innerHTML = params.map(p =>
+    `<div class="param-chip"><div class="pc-label">${p.label}</div><div class="pc-val">${p.val}</div></div>`
+  ).join('');
+
+  // Soil alert
+  document.getElementById('soil-alert-box').innerHTML = soilAlertHTML();
+
+  // Volume calc
+  document.getElementById('vol-calc-box').innerHTML =
+    `<b>Расчёт объёма по СП 32.13330:</b><br>
+    ${state.people} чел. × 200 л/сут = <b>${dailyWater} л/сут</b> &nbsp;→&nbsp;
+    Рекомендуемый объём септика: <b>${vol} м³ (${vol * 1000} л)</b><br>
+    <span style="font-size:.8rem;color:var(--text-muted);">Норма 200 л/сут — стандартный расход горячей + холодной воды на человека (СП 30.13330, СП 32.13330)</span>`;
+
+  // Rec cards
+  const cards = ranked.map((r, i) => {
+    const sys = SYSTEMS[r.key];
+    const isBest = i === 0;
+    const badge = isBest ? '<span class="rec-badge">Лучший выбор</span>' : (i === 1 ? '<span class="rec-badge warn">Альтернатива</span>' : '');
+    const rankCls = i === 0 ? 'gold' : '';
+
+    return `
+    <div class="rec-card ${isBest ? 'best' : ''}">
+      <div class="rec-header">
+        <div class="rec-rank ${rankCls}">${i + 1}</div>
+        <div>
+          <div class="rec-title">${sys.icon} ${sys.name}</div>
+        </div>
+        ${badge}
+      </div>
+      <div class="rec-body">
+        <div class="rec-desc">${sys.desc}</div>
+        <div class="rec-specs">
+          <div class="spec-item"><div class="sl">Стоимость</div><div class="sv">${sys.priceRange}</div></div>
+          <div class="spec-item"><div class="sl">Очистка</div><div class="sv">${sys.cleanLevel}</div></div>
+          <div class="spec-item"><div class="sl">Обслуживание</div><div class="sv">${sys.maintenance}</div></div>
+          <div class="spec-item"><div class="sl">Электричество</div><div class="sv">${sys.electricity ? '⚡ Требуется' : '✅ Не нужно'}</div></div>
+        </div>
+        <div class="pros-cons">
+          <div class="pros"><h4>Плюсы</h4><ul>${sys.pros.map(p=>`<li>${p}</li>`).join('')}</ul></div>
+          <div class="cons"><h4>Минусы</h4><ul>${sys.cons.map(c=>`<li>${c}</li>`).join('')}</ul></div>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+
+  document.getElementById('rec-cards').innerHTML = cards;
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+// ─── RESTART ─────────────────────────────────────────────────────────────────
+function restart() {
+  state.people = 4; state.usage = null; state.soil = null;
+  state.gwl = null; state.area = null; state.budget = null;
+  state.constraints.clear(); state.prefs.clear();
+  document.querySelectorAll('.option-btn').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('input[type=checkbox]').forEach(cb => cb.checked = false);
+  ['next-2','next-3','next-4','next-5','next-7'].forEach(id => {
+    const el = document.getElementById(id); if (el) el.disabled = true;
+  });
+  updatePeople();
+  document.getElementById('results').style.display = 'none';
+  document.getElementById('wizard').style.display = 'block';
+  document.getElementById('progress-wrap').style.display = 'flex';
+  showStep(1);
+}
+
+// ─── INIT ────────────────────────────────────────────────────────────────────
+updatePeople();
+updateProgress();
+</script>
+</body>
+</html>
